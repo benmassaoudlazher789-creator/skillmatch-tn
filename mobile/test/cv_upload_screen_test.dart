@@ -260,6 +260,62 @@ void main() {
     expect(analyzeEnabled(tester), isFalse);
   });
 
+  testWidgets('Ouvert seul, Ajout du CV n\'affiche pas de flèche retour', (
+    tester,
+  ) async {
+    // pumpScreen place l'écran en home : il est seul dans la pile, comme
+    // après openHomeAfterSignIn (pushAndRemoveUntil).
+    await pumpScreen(tester);
+
+    expect(find.byTooltip('Retour'), findsNothing);
+    expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+    expect(find.text('Ajout du CV'), findsOneWidget);
+  });
+
+  testWidgets('Ouvert par-dessus un écran, la flèche ramène à cet écran', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final fake = fakeCvService();
+
+    // Écran de départ fictif (exemple) qui ouvre Ajout du CV avec push.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Column(
+              children: [
+                const Text('Écran précédent (exemple)'),
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CvUploadScreen(
+                        picker: FakeCvPicker(),
+                        analysisService: fake.service,
+                      ),
+                    ),
+                  ),
+                  child: const Text('Ouvrir'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Ouvrir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ajoutez votre CV'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ajoutez votre CV'), findsNothing);
+    expect(find.text('Écran précédent (exemple)'), findsOneWidget);
+  });
+
   testWidgets('Ajout du CV respecte les règles de contenu', (tester) async {
     await pumpScreen(tester);
     await choose(tester, validPdf);

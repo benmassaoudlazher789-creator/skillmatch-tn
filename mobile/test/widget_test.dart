@@ -34,6 +34,17 @@ void main() {
     }
   });
 
+  // Le bouton retour doit offrir une zone tactile d'au moins 48 × 48 px.
+  void expectBackButtonTouchSize(WidgetTester tester) {
+    final back = find.ancestor(
+      of: find.byIcon(Icons.arrow_back_rounded),
+      matching: find.byType(IconButton),
+    );
+    final size = tester.getSize(back);
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(48));
+  }
+
   testWidgets("Créer un compte ouvre l'Inscription, Retour ramène ici", (
     tester,
   ) async {
@@ -47,6 +58,7 @@ void main() {
 
     expect(find.text('Créez votre compte'), findsOneWidget);
     expect(find.text('Prouve ce que tu sais faire.'), findsNothing);
+    expectBackButtonTouchSize(tester);
 
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
@@ -71,6 +83,7 @@ void main() {
     await tapAndSettle(tester, 'Se connecter');
     expect(find.text('Bon retour'), findsOneWidget);
     expect(find.text('Prouve ce que tu sais faire.'), findsNothing);
+    expectBackButtonTouchSize(tester);
 
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();

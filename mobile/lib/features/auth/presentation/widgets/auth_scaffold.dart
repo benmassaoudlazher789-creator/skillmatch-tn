@@ -34,17 +34,28 @@ class AuthScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
 
+    // Y a-t-il un écran en dessous ? Après une connexion, Ajout du CV est
+    // ouvert avec pushAndRemoveUntil : il est seul dans la pile. Une flèche
+    // affichée là ne mènerait nulle part et ressemblerait à un bug, donc on
+    // ne l'affiche que si un retour est vraiment possible.
+    final canGoBack = ModalRoute.of(context)?.canPop ?? false;
+
     return Scaffold(
       // Couleurs, titre et barre d'état viennent de appBarTheme (app_theme.dart).
       appBar: AppBar(
         // Bouton retour personnalisé : IconButton fait au moins 48 × 48 px
         // (taille tactile recommandée) et son infobulle est en français.
         // Le BackButton par défaut afficherait « Back ».
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: 'Retour',
-          onPressed: () => Navigator.maybePop(context),
-        ),
+        leading: canGoBack
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                tooltip: 'Retour',
+                // pop suffit : canGoBack garantit qu'il y a un écran dessous.
+                onPressed: () => Navigator.pop(context),
+              )
+            : null,
+        // Sans cela, l'AppBar pourrait ajouter sa propre flèche (« Back »).
+        automaticallyImplyLeading: false,
         title: Text(appBarTitle),
       ),
       body: SafeArea(

@@ -92,15 +92,10 @@ void main() {
     expect(find.text('Créer mon compte'), findsOneWidget);
     expect(find.text('Déjà inscrit ?'), findsOneWidget);
     expect(find.text('Se connecter'), findsOneWidget);
-
-    // Bouton retour : zone tactile d'au moins 48 × 48 px.
-    final back = find.ancestor(
-      of: find.byIcon(Icons.arrow_back_rounded),
-      matching: find.byType(IconButton),
-    );
-    final size = tester.getSize(back);
-    expect(size.width, greaterThanOrEqualTo(48));
-    expect(size.height, greaterThanOrEqualTo(48));
+    // Ouverte seule ici (home:), l'Inscription n'a pas d'écran où revenir :
+    // pas de flèche. La taille de la flèche est testée dans widget_test.dart,
+    // où l'Inscription est ouverte depuis Bienvenue.
+    expect(find.byTooltip('Retour'), findsNothing);
   });
 
   testWidgets('Inscription respecte les règles de contenu', (tester) async {
