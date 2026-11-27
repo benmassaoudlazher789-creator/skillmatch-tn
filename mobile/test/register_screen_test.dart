@@ -12,6 +12,7 @@ import 'package:skillmatch_tn/features/auth/presentation/widgets/auth_submit_but
 import 'package:skillmatch_tn/features/auth/presentation/widgets/terms_checkbox_field.dart';
 
 import 'support/fake_auth.dart';
+import 'support/forbidden_words.dart';
 
 void main() {
   // Même principe que widget_test.dart : MaterialApp sans AppTheme, car
@@ -101,10 +102,9 @@ void main() {
   testWidgets('Inscription respecte les règles de contenu', (tester) async {
     await pumpRegister(tester);
 
-    // Mots interdits par CLAUDE.md.
-    for (final word in ['vérifié', 'passeport', 'défi']) {
-      expect(find.textContaining(word), findsNothing);
-    }
+    // Mots interdits par CLAUDE.md (radicaux partagés, textes affichés et
+    // info-bulles).
+    expectNoForbiddenWords(tester);
     // Éléments de la maquette volontairement retirés.
     expect(find.textContaining('opportunités'), findsNothing);
     expect(find.textContaining('Avantages'), findsNothing);

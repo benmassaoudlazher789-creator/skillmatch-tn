@@ -12,6 +12,7 @@ import 'package:skillmatch_tn/features/skills/presentation/skills_review_screen.
 
 import 'support/fake_cv.dart';
 import 'support/fake_offers.dart';
+import 'support/forbidden_words.dart';
 
 void main() {
   // Liste fictive, propre aux tests.
@@ -442,19 +443,9 @@ void main() {
       await pumpScreen(tester);
       await addSkill(tester, '');
 
-      // Mots interdits par CLAUDE.md, et promesses qu'on ne peut pas tenir.
-      for (final word in [
-        'vérifié',
-        'Vérifi',
-        'certifié',
-        'prouvé',
-        'passeport',
-        'défi',
-        'chiffré',
-        'robot',
-      ]) {
-        expect(find.textContaining(word), findsNothing, reason: word);
-      }
+      // Mots interdits par CLAUDE.md (radicaux partagés, textes affichés et
+      // info-bulles).
+      expectNoForbiddenWords(tester);
       // Éléments de la maquette volontairement retirés.
       for (final removed in [
         'Dernière étape',

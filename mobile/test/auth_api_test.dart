@@ -10,6 +10,7 @@ import 'package:skillmatch_tn/features/auth/domain/auth_failure.dart';
 import 'package:skillmatch_tn/features/auth/domain/auth_token.dart';
 
 import 'support/fake_auth.dart';
+import 'support/forbidden_words.dart';
 
 // Tests de HttpAuthApi sans réseau : MockClient (fourni par le paquet http)
 // joue le rôle du serveur et répond ce que chaque test demande.
@@ -199,24 +200,16 @@ void main() {
     });
 
     test('aucun message ne contient de mot interdit', () {
-      const forbidden = [
-        'vérifié',
-        'certifié',
-        'prouvé',
-        'passeport',
-        'défi',
-        'chiffré',
-        'robot',
-      ];
+      // Radicaux partagés (support/forbidden_words.dart) : toutes les formes
+      // d'un mot sont détectées, avec ou sans accent ni majuscule.
       for (final failure in AuthFailure.values) {
-        for (final word in forbidden) {
-          expect(
-            failure.message.toLowerCase(),
-            isNot(contains(word)),
-            reason: '${failure.name} : $word',
-          );
-        }
+        expect(
+          forbiddenStemsIn(failure.message),
+          isEmpty,
+          reason: failure.name,
+        );
       }
+      expect(forbiddenStemsIn(sessionExpiredMessage), isEmpty);
     });
 
     test('AuthToken.toString masque le jeton', () {

@@ -49,6 +49,9 @@ class MemoryTokenStore implements TokenStore {
   /// Vrai pour simuler un stockage indisponible.
   bool failOnSave = false;
 
+  /// Vrai pour simuler un effacement refusé (déconnexion en échec).
+  bool failOnClear = false;
+
   @override
   Future<void> save(String token) async {
     if (failOnSave) throw StateError('stockage indisponible (test)');
@@ -59,7 +62,10 @@ class MemoryTokenStore implements TokenStore {
   Future<String?> read() async => token;
 
   @override
-  Future<void> clear() async => token = null;
+  Future<void> clear() async {
+    if (failOnClear) throw StateError('effacement impossible (test)');
+    token = null;
+  }
 }
 
 /// Session prête pour un test d'écran.

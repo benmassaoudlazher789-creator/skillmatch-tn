@@ -38,6 +38,11 @@ enum AuthFailure {
     'cet appareil. Réessayez.',
   ),
 
+  /// Déconnexion : le jeton n'a pas pu être effacé de l'appareil. Le
+  /// candidat reste sur son écran : l'envoyer sur Bienvenue lui ferait
+  /// croire qu'il est déconnecté alors que le jeton est toujours rangé.
+  signOut("La déconnexion n'a pas pu se terminer sur cet appareil. Réessayez."),
+
   /// Tout le reste (500, réponse illisible…).
   unknown('Une erreur inattendue est survenue. Réessayez dans un instant.');
 

@@ -9,6 +9,8 @@ import 'package:skillmatch_tn/features/trainings/data/trainings_api.dart';
 import 'package:skillmatch_tn/features/trainings/domain/training.dart';
 import 'package:skillmatch_tn/features/trainings/domain/trainings_failure.dart';
 
+import 'support/forbidden_words.dart';
+
 // Tests de HttpTrainingsApi avec MockClient (fourni par le paquet http) :
 // il répond à la place du serveur, sans aucun appel réseau réel.
 void main() {
@@ -214,17 +216,8 @@ void main() {
   test('Messages en français, sans mot interdit', () {
     for (final failure in TrainingsFailure.values) {
       expect(failure.message, isNotEmpty);
-      for (final word in [
-        'vérifi',
-        'certifi',
-        'prouv',
-        'passeport',
-        'défi',
-        'chiffr',
-        'robot',
-      ]) {
-        expect(failure.message, isNot(contains(word)), reason: failure.name);
-      }
+      // Radicaux partagés (support/forbidden_words.dart).
+      expect(forbiddenStemsIn(failure.message), isEmpty, reason: failure.name);
     }
   });
 }

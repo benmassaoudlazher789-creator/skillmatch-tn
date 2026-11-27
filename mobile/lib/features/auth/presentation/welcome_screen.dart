@@ -123,8 +123,11 @@ class WelcomeScreen extends StatelessWidget {
         const SizedBox(height: 24), // mb-6
         const WelcomeHero(),
         const SizedBox(height: 24), // mb-6
+        // « Montre » et non « Prouve » (maquette) : l'application repère des
+        // compétences dans un CV, elle ne prouve rien. Et « prouv » fait
+        // partie des mots interdits du projet.
         Text(
-          'Prouve ce que tu sais faire.',
+          'Montre ce que tu sais faire.',
           style: text.displaySmall?.copyWith(
             color: AppColors.onNavy,
             letterSpacing: -0.75, // tracking-tight = -0,025 em
@@ -135,9 +138,12 @@ class WelcomeScreen extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 320),
+            // « repérées dans le CV » et non « démontrées » (maquette) :
+            // c'est exactement ce que fait l'application, sans promettre
+            // une preuve qu'elle ne donne pas.
             child: Text(
               'Le recrutement tunisien fondé sur les '
-              'compétences démontrées.',
+              'compétences repérées dans le CV.',
               style: text.bodyMedium?.copyWith(color: AppColors.onNavyMuted),
             ),
           ),

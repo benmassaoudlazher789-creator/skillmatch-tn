@@ -9,6 +9,8 @@ import 'package:http/testing.dart';
 import 'package:skillmatch_tn/features/cv/data/cv_api.dart';
 import 'package:skillmatch_tn/features/cv/domain/cv_failure.dart';
 
+import 'support/forbidden_words.dart';
+
 // Tests de HttpCvApi avec MockClient (fourni par le paquet http) : il
 // répond à la place du serveur, sans aucun appel réseau réel.
 void main() {
@@ -144,17 +146,8 @@ void main() {
   test('Tous les messages sont en français et sans mot interdit', () {
     for (final failure in CvFailure.values) {
       expect(failure.message, isNotEmpty);
-      for (final word in [
-        'vérifi',
-        'certifi',
-        'prouv',
-        'passeport',
-        'défi',
-        'chiffré',
-        'robot',
-      ]) {
-        expect(failure.message, isNot(contains(word)), reason: failure.name);
-      }
+      // Radicaux partagés (support/forbidden_words.dart).
+      expect(forbiddenStemsIn(failure.message), isEmpty, reason: failure.name);
     }
   });
 }

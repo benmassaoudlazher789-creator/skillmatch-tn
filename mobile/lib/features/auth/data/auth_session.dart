@@ -29,6 +29,21 @@ class AuthSession {
       throw const AuthException(AuthFailure.storage);
     }
   }
+
+  /// Déconnecte le candidat en effaçant le jeton rangé sur l'appareil.
+  /// Lève une AuthException(signOut) si le stockage refuse l'effacement.
+  ///
+  /// Limite : l'API n'a pas de route de déconnexion. Le jeton disparaît de
+  /// l'appareil, mais le serveur l'accepterait encore jusqu'à son
+  /// expiration (60 minutes au plus). Acceptable pour ce projet étudiant.
+  Future<void> logout() async {
+    try {
+      await tokenStore.clear();
+    } catch (_) {
+      // Même règle que login : aucun détail technique à l'écran.
+      throw const AuthException(AuthFailure.signOut);
+    }
+  }
 }
 
 /// Session utilisée quand un écran n'en reçoit pas (donc hors tests).

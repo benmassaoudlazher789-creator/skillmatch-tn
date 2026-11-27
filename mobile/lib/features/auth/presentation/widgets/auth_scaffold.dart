@@ -16,6 +16,7 @@ class AuthScaffold extends StatelessWidget {
     required this.heading,
     required this.subtitle,
     required this.child,
+    this.leadingWhenAlone,
   });
 
   /// Titre court de la barre du haut (ex. « Connexion »).
@@ -30,6 +31,11 @@ class AuthScaffold extends StatelessWidget {
   /// Contenu de l'écran, en général un Form.
   final Widget child;
 
+  /// Bouton affiché à gauche du titre quand l'écran est seul dans la pile
+  /// (aucun écran où revenir). Ajout du CV y met « Se déconnecter ».
+  /// null : rien n'est affiché, comme pour Connexion et Inscription.
+  final Widget? leadingWhenAlone;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -37,7 +43,8 @@ class AuthScaffold extends StatelessWidget {
     // Y a-t-il un écran en dessous ? Après une connexion, Ajout du CV est
     // ouvert avec pushAndRemoveUntil : il est seul dans la pile. Une flèche
     // affichée là ne mènerait nulle part et ressemblerait à un bug, donc on
-    // ne l'affiche que si un retour est vraiment possible.
+    // ne l'affiche que si un retour est vraiment possible ; sinon, l'écran
+    // peut proposer un autre bouton (leadingWhenAlone).
     final canGoBack = ModalRoute.of(context)?.canPop ?? false;
 
     return Scaffold(
@@ -53,7 +60,7 @@ class AuthScaffold extends StatelessWidget {
                 // pop suffit : canGoBack garantit qu'il y a un écran dessous.
                 onPressed: () => Navigator.pop(context),
               )
-            : null,
+            : leadingWhenAlone,
         // Sans cela, l'AppBar pourrait ajouter sa propre flèche (« Back »).
         automaticallyImplyLeading: false,
         title: Text(appBarTitle),

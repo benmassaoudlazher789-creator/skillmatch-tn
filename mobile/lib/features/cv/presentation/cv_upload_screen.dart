@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../auth/data/auth_session.dart';
+import '../../auth/domain/auth_failure.dart';
+// auth_navigation importe aussi cet écran (openHomeAfterSignIn) : Dart
+// accepte ces imports croisés entre deux fichiers.
+import '../../auth/presentation/auth_navigation.dart';
 // Mise en page partagée avec Inscription et Connexion (barre du haut,
 // titre, sous-titre). Elle pourra être déplacée dans core/ plus tard.
 import '../../auth/presentation/widgets/auth_scaffold.dart';
@@ -21,6 +26,7 @@ class CvUploadScreen extends StatefulWidget {
     super.key,
     this.picker = const FilePickerCvPicker(),
     this.analysisService,
+    this.session,
   });
 
   /// Sélecteur de fichier. Les tests le remplacent par un faux.
@@ -29,6 +35,10 @@ class CvUploadScreen extends StatefulWidget {
   /// Analyse transmise à l'écran Vos compétences. Les tests en donnent une
   /// fausse ; sinon, la vraie (defaultCvAnalysisService).
   final CvAnalysisService? analysisService;
+
+  /// Session utilisée pour la déconnexion. Les tests en donnent une fausse ;
+  /// sinon, la vraie (defaultAuthSession), comme Connexion et Inscription.
+  final AuthSession? session;
 
   /// Texte d'information sur la vie privée. Il décrit exactement ce que
   /// fait l'API (POST /cv) : le fichier est lu en mémoire puis oublié.
@@ -40,6 +50,7 @@ class CvUploadScreen extends StatefulWidget {
   // Clés qui permettent aux tests de retrouver les boutons.
   static const pickButtonKey = Key('cv_pick');
   static const analyzeButtonKey = Key('cv_analyze');
+  static const signOutButtonKey = Key('cv_sign_out');
 
   @override
   State<CvUploadScreen> createState() => _CvUploadScreenState();
@@ -54,6 +65,28 @@ class _CvUploadScreenState extends State<CvUploadScreen> {
 
   /// Vrai pendant que le sélecteur est ouvert : évite de l'ouvrir deux fois.
   bool _isPicking = false;
+
+  /// Vrai pendant l'effacement du jeton : évite un double appui.
+  bool _isSigningOut = false;
+
+  /// Efface le jeton puis ouvre Bienvenue en vidant la pile. Si
+  /// l'effacement échoue, le candidat reste ici avec un message : l'envoyer
+  /// sur Bienvenue lui ferait croire qu'il est déconnecté.
+  Future<void> _signOut() async {
+    if (_isSigningOut) return;
+    setState(() => _isSigningOut = true);
+
+    try {
+      await (widget.session ?? defaultAuthSession).logout();
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      setState(() => _isSigningOut = false);
+      showAuthMessage(context, e.message);
+      return;
+    }
+    if (!mounted) return;
+    openWelcomeAfterSignOut(context);
+  }
 
   Future<void> _pick() async {
     if (_isPicking) return;
@@ -119,6 +152,16 @@ class _CvUploadScreenState extends State<CvUploadScreen> {
 
     return AuthScaffold(
       appBarTitle: 'Ajout du CV',
+      // Affiché seulement quand Ajout du CV est seul dans la pile (après
+      // connexion) : il n'y a alors aucun écran où revenir, et l'accueil
+      // connecté est cet écran lui-même. Ouvert par-dessus un autre écran,
+      // c'est la flèche « Retour » qui s'affiche à la place.
+      leadingWhenAlone: IconButton(
+        key: CvUploadScreen.signOutButtonKey,
+        icon: const Icon(Icons.logout_rounded),
+        tooltip: 'Se déconnecter',
+        onPressed: _isSigningOut ? null : _signOut,
+      ),
       heading: 'Ajoutez votre CV',
       subtitle:
           'Choisissez le fichier de votre CV : nous y repérerons vos '

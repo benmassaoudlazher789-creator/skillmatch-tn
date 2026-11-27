@@ -11,6 +11,7 @@ import 'package:skillmatch_tn/features/trainings/presentation/trainings_screen.d
 import 'package:skillmatch_tn/features/trainings/presentation/widgets/training_card.dart';
 
 import 'support/fake_trainings.dart';
+import 'support/forbidden_words.dart';
 
 void main() {
   // Formations fictives, propres aux tests, dans l'ordre qu'aurait choisi le
@@ -421,20 +422,9 @@ void main() {
     testWidgets('Formations respecte les règles de contenu', (tester) async {
       await pumpScreen(tester);
 
-      // Mots interdits par CLAUDE.md (racines, pour couvrir les accords).
-      for (final word in [
-        'vérifi',
-        'Vérifi',
-        'certifi',
-        'Certifi',
-        'prouv',
-        'passeport',
-        'défi',
-        'chiffr',
-        'robot',
-      ]) {
-        expect(find.textContaining(word), findsNothing, reason: word);
-      }
+      // Mots interdits par CLAUDE.md (radicaux partagés, textes affichés et
+      // info-bulles).
+      expectNoForbiddenWords(tester);
       // Éléments de la maquette volontairement retirés.
       for (final removed in [
         'LinkedIn',

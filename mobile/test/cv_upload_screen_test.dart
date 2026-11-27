@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:skillmatch_tn/features/auth/domain/auth_failure.dart';
+import 'package:skillmatch_tn/features/auth/presentation/welcome_screen.dart';
 import 'package:skillmatch_tn/features/cv/data/cv_picker.dart';
 import 'package:skillmatch_tn/features/cv/domain/cv_file_rules.dart';
 import 'package:skillmatch_tn/features/cv/presentation/cv_upload_screen.dart';
 
+import 'support/fake_auth.dart';
 import 'support/fake_cv.dart';
+import 'support/forbidden_words.dart';
 
 /// Faux sélecteur : renvoie le fichier qu'on lui a donné, sans ouvrir de
 /// vraie fenêtre système. null = l'utilisateur a annulé.
@@ -53,10 +57,14 @@ void main() {
 
   late FakeCvPicker picker;
   late FakeCvApi api;
+  // Faux stockage de la session : il contient un jeton d'exemple, que la
+  // déconnexion doit effacer.
+  late MemoryTokenStore authStore;
 
   // Même principe que les autres tests : MaterialApp sans AppTheme, car
   // google_fonts n'a pas Internet pendant les tests.
-  // Une fausse analyse est toujours fournie : aucun appel réseau réel.
+  // Une fausse analyse et une fausse session sont toujours fournies :
+  // aucun appel réseau réel, aucun accès au stockage du téléphone.
   Future<void> pumpScreen(WidgetTester tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
@@ -64,12 +72,22 @@ void main() {
     picker = FakeCvPicker();
     final fake = fakeCvService();
     api = fake.api;
+    final auth = fakeSession();
+    authStore = auth.store..token = fakeToken.accessToken;
     await tester.pumpWidget(
       MaterialApp(
-        home: CvUploadScreen(picker: picker, analysisService: fake.service),
+        home: CvUploadScreen(
+          picker: picker,
+          analysisService: fake.service,
+          session: auth.session,
+        ),
       ),
     );
   }
+
+  /// Vrai si le Navigator principal a encore un écran sous l'écran affiché.
+  bool navigatorCanPop(WidgetTester tester) =>
+      tester.state<NavigatorState>(find.byType(Navigator).first).canPop();
 
   Future<void> tapVisible(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
@@ -260,16 +278,66 @@ void main() {
     expect(analyzeEnabled(tester), isFalse);
   });
 
-  testWidgets('Ouvert seul, Ajout du CV n\'affiche pas de flèche retour', (
+  testWidgets('Ouvert seul : bouton Se déconnecter à la place de la flèche', (
     tester,
   ) async {
     // pumpScreen place l'écran en home : il est seul dans la pile, comme
     // après openHomeAfterSignIn (pushAndRemoveUntil).
     await pumpScreen(tester);
 
+    expect(find.byTooltip('Se déconnecter'), findsOneWidget);
+    expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
     expect(find.byTooltip('Retour'), findsNothing);
     expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
     expect(find.text('Ajout du CV'), findsOneWidget);
+
+    // Zone tactile d'au moins 48 × 48 px, comme la flèche.
+    final size = tester.getSize(find.byKey(CvUploadScreen.signOutButtonKey));
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(48));
+  });
+
+  testWidgets('Se déconnecter efface le jeton et affiche Bienvenue', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    expect(authStore.token, isNotNull);
+
+    await tester.tap(find.byTooltip('Se déconnecter'));
+    await tester.pumpAndSettle();
+
+    expect(authStore.token, isNull);
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(find.text('Ajoutez votre CV'), findsNothing);
+    // Pile vidée : le bouton retour du téléphone ne ramène pas à Ajout du CV.
+    expect(navigatorCanPop(tester), isFalse);
+  });
+
+  testWidgets("Échec de l'effacement : message, on reste sur Ajout du CV", (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    authStore.failOnClear = true;
+
+    await tester.tap(find.byTooltip('Se déconnecter'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AuthFailure.signOut.message), findsOneWidget);
+    expect(
+      find.text(
+        "La déconnexion n'a pas pu se terminer sur cet appareil. Réessayez.",
+      ),
+      findsOneWidget,
+    );
+    // Le jeton est toujours là, et le candidat aussi.
+    expect(authStore.token, fakeToken.accessToken);
+    expect(find.text('Ajoutez votre CV'), findsOneWidget);
+    expect(find.byType(WelcomeScreen), findsNothing);
+    // Le bouton redevient utilisable pour réessayer.
+    final button = tester.widget<IconButton>(
+      find.byKey(CvUploadScreen.signOutButtonKey),
+    );
+    expect(button.onPressed, isNotNull);
   });
 
   testWidgets('Ouvert par-dessus un écran, la flèche ramène à cet écran', (
@@ -309,6 +377,8 @@ void main() {
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
     expect(find.text('Ajoutez votre CV'), findsOneWidget);
+    // Un écran existe dessous : la flèche s'affiche, pas la déconnexion.
+    expect(find.byTooltip('Se déconnecter'), findsNothing);
 
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
@@ -320,16 +390,9 @@ void main() {
     await pumpScreen(tester);
     await choose(tester, validPdf);
 
-    // Mots interdits par CLAUDE.md, et promesses qu'on ne peut pas tenir.
-    for (final word in [
-      'vérifié',
-      'passeport',
-      'défi',
-      'chiffré',
-      'certifié',
-    ]) {
-      expect(find.textContaining(word), findsNothing, reason: word);
-    }
+    // Mots interdits par CLAUDE.md (radicaux partagés, textes affichés et
+    // info-bulles, dont « Se déconnecter »).
+    expectNoForbiddenWords(tester);
     // Éléments de la maquette volontairement retirés.
     for (final removed in [
       'robot',

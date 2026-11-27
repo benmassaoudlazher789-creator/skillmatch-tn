@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:skillmatch_tn/features/auth/presentation/welcome_screen.dart';
 
+import 'support/forbidden_words.dart';
+
 void main() {
   // On teste l'écran dans un MaterialApp simple, sans AppTheme : en test,
   // il n'y a pas d'Internet et google_fonts ne pourrait pas télécharger
@@ -17,7 +19,7 @@ void main() {
   testWidgets('Bienvenue affiche le titre et les deux boutons', (tester) async {
     await pumpWelcome(tester);
 
-    expect(find.text('Prouve ce que tu sais faire.'), findsOneWidget);
+    expect(find.text('Montre ce que tu sais faire.'), findsOneWidget);
     expect(find.text('Créer un compte'), findsOneWidget);
     expect(find.text('Se connecter'), findsOneWidget);
   });
@@ -28,10 +30,19 @@ void main() {
     // Phrase sur l'hébergement retirée, sélecteur de langue masqué.
     expect(find.textContaining('hébergées'), findsNothing);
     expect(find.text('العربية'), findsNothing);
-    // Mots interdits par CLAUDE.md.
-    for (final word in ['vérifié', 'passeport', 'défi']) {
-      expect(find.textContaining(word), findsNothing);
-    }
+    // Ancien titre et ancien sous-titre de la maquette, retirés.
+    expect(find.textContaining('Prouve'), findsNothing);
+    expect(find.textContaining('démontrées'), findsNothing);
+    expect(
+      find.text(
+        'Le recrutement tunisien fondé sur les compétences repérées dans le '
+        'CV.',
+      ),
+      findsOneWidget,
+    );
+    // Mots interdits par CLAUDE.md (radicaux partagés, textes affichés et
+    // info-bulles).
+    expectNoForbiddenWords(tester);
   });
 
   // Le bouton retour doit offrir une zone tactile d'au moins 48 × 48 px.
@@ -57,13 +68,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Créez votre compte'), findsOneWidget);
-    expect(find.text('Prouve ce que tu sais faire.'), findsNothing);
+    expect(find.text('Montre ce que tu sais faire.'), findsNothing);
     expectBackButtonTouchSize(tester);
 
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Prouve ce que tu sais faire.'), findsOneWidget);
+    expect(find.text('Montre ce que tu sais faire.'), findsOneWidget);
     expect(find.text('Créez votre compte'), findsNothing);
   });
 
@@ -82,12 +93,12 @@ void main() {
 
     await tapAndSettle(tester, 'Se connecter');
     expect(find.text('Bon retour'), findsOneWidget);
-    expect(find.text('Prouve ce que tu sais faire.'), findsNothing);
+    expect(find.text('Montre ce que tu sais faire.'), findsNothing);
     expectBackButtonTouchSize(tester);
 
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
-    expect(find.text('Prouve ce que tu sais faire.'), findsOneWidget);
+    expect(find.text('Montre ce que tu sais faire.'), findsOneWidget);
   });
 
   testWidgets('Connexion → Créer un compte → Retour ramène à Bienvenue', (
@@ -106,7 +117,7 @@ void main() {
     // directement à Bienvenue.
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
-    expect(find.text('Prouve ce que tu sais faire.'), findsOneWidget);
+    expect(find.text('Montre ce que tu sais faire.'), findsOneWidget);
     expect(find.text('Créez votre compte'), findsNothing);
     expect(find.text('Bon retour'), findsNothing);
   });
@@ -124,7 +135,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
-    expect(find.text('Prouve ce que tu sais faire.'), findsOneWidget);
+    expect(find.text('Montre ce que tu sais faire.'), findsOneWidget);
     expect(find.text('Bon retour'), findsNothing);
   });
 }

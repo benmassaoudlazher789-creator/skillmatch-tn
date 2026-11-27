@@ -11,6 +11,7 @@ import 'package:skillmatch_tn/features/auth/presentation/login_screen.dart';
 import 'package:skillmatch_tn/features/auth/presentation/widgets/auth_submit_button.dart';
 
 import 'support/fake_auth.dart';
+import 'support/forbidden_words.dart';
 
 void main() {
   // Même principe que les autres tests : MaterialApp sans AppTheme, car
@@ -93,10 +94,9 @@ void main() {
   testWidgets('Connexion respecte les règles de contenu', (tester) async {
     await pumpLogin(tester);
 
-    // Mots interdits par CLAUDE.md.
-    for (final word in ['vérifié', 'passeport', 'défi']) {
-      expect(find.textContaining(word), findsNothing);
-    }
+    // Mots interdits par CLAUDE.md (radicaux partagés, textes affichés et
+    // info-bulles).
+    expectNoForbiddenWords(tester);
     // Éléments de la maquette volontairement retirés.
     for (final removed in [
       'certifiée',

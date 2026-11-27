@@ -9,6 +9,8 @@ import 'package:skillmatch_tn/features/offers/data/offers_api.dart';
 import 'package:skillmatch_tn/features/offers/domain/offer.dart';
 import 'package:skillmatch_tn/features/offers/domain/offers_failure.dart';
 
+import 'support/forbidden_words.dart';
+
 // Tests de HttpOffersApi avec MockClient (fourni par le paquet http) : il
 // répond à la place du serveur, sans aucun appel réseau réel.
 void main() {
@@ -184,17 +186,8 @@ void main() {
   test('Messages en français, sans mot interdit', () {
     for (final failure in OffersFailure.values) {
       expect(failure.message, isNotEmpty);
-      for (final word in [
-        'vérifi',
-        'certifi',
-        'prouv',
-        'passeport',
-        'défi',
-        'chiffr',
-        'robot',
-      ]) {
-        expect(failure.message, isNot(contains(word)), reason: failure.name);
-      }
+      // Radicaux partagés (support/forbidden_words.dart).
+      expect(forbiddenStemsIn(failure.message), isEmpty, reason: failure.name);
     }
   });
 }
