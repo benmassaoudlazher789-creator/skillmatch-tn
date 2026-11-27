@@ -8,7 +8,7 @@ API ASP.NET Core (.NET 10) de l'application mobile SkillMatch TN.
 |---|---|
 | `src/SkillMatch.Core` | Domaine : comptes, type d'un CV, détection des compétences (fonctions pures). Aucune dépendance. |
 | `src/SkillMatch.Infrastructure` | Accès à PostgreSQL (Entity Framework Core, Npgsql) et lecture des CV (PdfPig, Open XML SDK). |
-| `src/SkillMatch.Api` | Endpoints HTTP : `GET /health`, `POST /auth/register`, `POST /auth/login`, `POST /cv`. |
+| `src/SkillMatch.Api` | Endpoints HTTP : `GET /health`, `POST /auth/register`, `POST /auth/login`, `POST /cv`, `GET /offers`, `GET /trainings`, et l'import planifié des offres. |
 | `tests/SkillMatch.Tests` | Tests xUnit v3, avec l'API démarrée en mémoire et une base SQLite en mémoire. |
 
 Les versions des paquets se trouvent toutes dans `Directory.Packages.props`.
@@ -102,9 +102,35 @@ Chaque offre renvoyée contient `id`, `title`, `company`, `type` (`stage`, `pfe`
 - **Score :** 70 % pour les compétences requises, 30 % pour les souhaitées, arrondi vers le bas (`Core/Jobs/MatchScorer.cs`), comme dans l'application. Si l'offre n'a qu'une des deux listes, celle-ci compte pour 100 %. Le score est une aide, pas une garantie.
 - **Comparaison souple (choix validé) :** majuscules et accents ne comptent pas, et les variantes du dictionnaire se valent : « JS » correspond à « JavaScript », « k8s » à « Kubernetes » (`Core/Skills/SkillKey.cs`).
 - **Ordre :** meilleur score d'abord, puis l'offre la plus récente, puis l'Id. `limit` vaut 20 par défaut, de 1 à 50.
-- **Sources :** toute source d'offres implémente `IJobSource` (`Core/Jobs/IJobSource.cs`). `JobImporter` copie ses offres en base : une offre déjà connue (même `source` et même `external_id`) est mise à jour, et une offre invalide (lien autre que `http`/`https`, compétence en double…) est écartée sans bloquer les autres. Aucune source réelle n'est branchée pour l'instant.
+- **Sources :** toute source d'offres implémente `IJobSource` (`Core/Jobs/IJobSource.cs`). `JobImporter` copie ses offres en base : une offre déjà connue (même `source` et même `external_id`) est mise à jour, et une offre invalide (lien autre que `http`/`https`, compétence en double…) est écartée sans bloquer les autres. Source réelle branchée : Jooble (voir plus bas).
+- **Offres retirées (choix validé) :** une vraie offre qu'aucun import n'a revue depuis 30 jours (`imported_at`) n'est plus renvoyée par `GET /offers`. Elle reste en base, sans migration, et réapparaît si la source la republie. Les offres d'exemple ne sont pas concernées.
 - **Offres d'exemple :** 12 offres fictives (`Infrastructure/Jobs/SampleJobSource.cs`), source `exemple`, `isSample: true`, entreprises « Société Exemple … » et liens sur `example.com` (domaine réservé aux exemples). Elles sont importées au démarrage **en développement seulement**, avec le profil `http` de `launchSettings.json` (`Jobs__ImportSampleOnStartup=true`). Relancer l'API ne crée pas de doublon. Hors développement, le service d'import n'est même pas enregistré.
-- **Limite connue :** toutes les offres sont notées en mémoire, ce qui suffit pour quelques centaines. Avec une vraie source plus volumineuse, il faudra filtrer d'abord en SQL. Une offre retirée par sa source reste aussi en base pour l'instant.
+- **Limite connue :** toutes les offres sont notées en mémoire, ce qui suffit pour quelques centaines. Avec une vraie source plus volumineuse, il faudra filtrer d'abord en SQL.
+
+## Offres réelles : source Jooble
+
+Jooble a été choisi parce qu'il couvre la Tunisie (Adzuna ne la couvre pas). Le code est dans `Infrastructure/Jobs/Jooble/`.
+
+- **Import planifié, jamais à la demande :** `Api/Offers/JobsImportScheduler.cs` importe toutes les sources `IJobSource` une minute après le démarrage, puis toutes les 24 heures (`Jobs:ImportIntervalHours`). `GET /offers` lit seulement la base : il reste rapide, et le nombre d'appels à Jooble ne dépend pas du nombre de candidats.
+- **Limites de requêtes :** au plus 10 appels par import (`Jooble:MaxRequestsPerRun`), 2 pages par mot-clé, une seconde de pause entre deux appels et 15 secondes d'attente au plus. Une réponse `429` ou une erreur arrête l'import sans nouvel essai : on réessaie au passage suivant.
+- **Ce qui est enregistré :** `source = "jooble"`, `external_id` = identifiant Jooble, `is_sample = false`, `url` = lien vers l'annonce d'origine. Une entreprise absente devient « Entreprise non précisée », une ville absente « Tunisie », et un titre trop long est coupé. Le type (stage, PFE, emploi) est déduit du titre et du type de contrat. La description n'est pas lue pour cela, car « encadrement des stagiaires » y apparaît dans de vraies offres d'emploi.
+- **Compétences (choix validé) :** trouvées dans le titre et l'extrait avec le même dictionnaire que les CV, toutes en « requises » : l'extrait ne dit pas ce qui est seulement souhaité. Une annonce sans aucune compétence reconnue est écartée. La description elle-même n'est pas enregistrée.
+- **Doublons :** même identifiant Jooble, donc même offre mise à jour (index unique `ix_jobs_source_external_id`).
+- **Conditions d'usage :** à relire sur le site de Jooble en demandant la clé (quota, mention de la source). La mention « via Jooble » dans l'application est prévue comme un écran séparé.
+
+### Clé d'API (dotnet user-secrets)
+
+La clé n'est écrite dans aucun fichier du dépôt. Depuis `backend/` :
+
+```
+dotnet user-secrets set "Jooble:ApiKey" "<VOTRE_CLE_JOOBLE>" --project src/SkillMatch.Api
+```
+
+- **Sans clé :** l'API démarre normalement et l'import n'appelle rien (message « Clé Jooble absente » dans le journal).
+- **La clé n'apparaît dans aucun journal :** chez Jooble, elle fait partie de l'adresse appelée (`api/<clé>`). Les journaux d'`HttpClient`, qui écrivent cette adresse, sont donc retirés (`RemoveAllLoggers`), et nos messages ne contiennent que des nombres. Un test le contrôle.
+- **En production :** variable d'environnement `Jooble__ApiKey`.
+- **Pour couper la source :** `Jooble:Enabled = false`. Pour couper tout l'import planifié : `Jobs:ScheduledImportEnabled = false`.
+- **Tests :** aucun appel réseau. Un faux gestionnaire HTTP (`FakeJoobleHandler`) renvoie des réponses écrites à la main, et la fabrique de tests coupe la source et le planificateur.
 
 ## Formations : `GET /trainings`
 

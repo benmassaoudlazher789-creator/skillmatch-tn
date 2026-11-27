@@ -1,8 +1,8 @@
 namespace SkillMatch.Api.Offers;
 
 /// <summary>
-/// Enregistre ce qui concerne les offres côté API. La lecture et l'import
-/// (JobCatalog, JobImporter) sont enregistrés par AddInfrastructure.
+/// Enregistre ce qui concerne les offres côté API. La lecture, l'import et
+/// les sources (JobCatalog, JobImporter, Jooble) sont enregistrés par AddInfrastructure.
 /// </summary>
 public static class OffersSetup
 {
@@ -19,6 +19,11 @@ public static class OffersSetup
         {
             services.AddHostedService<SampleJobsImportService>();
         }
+
+        // Import planifié des sources réelles, dans tous les environnements :
+        // sans clé Jooble, il ne fait aucun appel. Les tests le coupent
+        // (Jobs:ScheduledImportEnabled = false).
+        services.AddHostedService<JobsImportScheduler>();
 
         return services;
     }

@@ -18,6 +18,13 @@
     <!-- Texte des CV : PDF avec PdfPig, DOCX avec l'Open XML SDK. Tout se fait en mémoire. -->
     <PackageReference Include="PdfPig" />
     <PackageReference Include="DocumentFormat.OpenXml" />
+    <!--
+      Source d'offres Jooble : IHttpClientFactory réutilise les connexions
+      (un « new HttpClient() » à chaque import épuiserait les ports), et
+      ConfigurationExtensions lie la section « Jooble » à JoobleOptions.
+    -->
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
   </ItemGroup>
 
   <ItemGroup>

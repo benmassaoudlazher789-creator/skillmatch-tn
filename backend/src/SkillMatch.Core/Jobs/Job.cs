@@ -23,6 +23,12 @@ public sealed class Job
     /// <summary>Au-delà, la liste ne serait plus lisible sur une carte d'offre.</summary>
     public const int MaxSkillsPerJob = 30;
 
+    /// <summary>
+    /// Une vraie offre qu'aucun import n'a revue depuis ce nombre de jours est
+    /// sans doute retirée par sa source : on ne l'affiche plus (voir <see cref="IsVisibleAt"/>).
+    /// </summary>
+    public const int MaxDaysWithoutImport = 30;
+
     // Champ privé : seule l'offre ajoute ou retire ses compétences. EF Core le
     // remplit directement (il reconnaît le nom « _skills »).
     private readonly List<JobSkill> _skills = [];
@@ -56,6 +62,18 @@ public sealed class Job
     public DateTimeOffset ImportedAt { get; private set; }
 
     public IReadOnlyList<JobSkill> Skills => _skills;
+
+    /// <summary>
+    /// Vrai si l'offre doit encore être proposée au candidat à l'instant
+    /// <paramref name="now"/>. Chaque import remet <see cref="ImportedAt"/> à
+    /// jour pour les offres que la source publie encore : une offre absente
+    /// des imports depuis <see cref="MaxDaysWithoutImport"/> jours n'est donc
+    /// plus publiée. On la masque sans la supprimer (aucune migration, et
+    /// elle réapparaît si la source la republie).
+    /// Les exemples ne sont pas concernés : ils ne viennent d'aucune source réelle.
+    /// </summary>
+    public bool IsVisibleAt(DateTimeOffset now) =>
+        IsSample || now - ImportedAt <= TimeSpan.FromDays(MaxDaysWithoutImport);
 
     // Constructeur vide réservé à EF Core.
     private Job()

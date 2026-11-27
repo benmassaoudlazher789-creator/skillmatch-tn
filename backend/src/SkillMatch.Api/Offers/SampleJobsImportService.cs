@@ -16,6 +16,18 @@ public sealed class JobsOptions
     /// Pas dans appsettings.Development.json : ce fichier est exclu du dépôt.
     /// </summary>
     public bool ImportSampleOnStartup { get; set; }
+
+    /// <summary>
+    /// Import planifié des sources réelles (voir JobsImportScheduler). Vrai par
+    /// défaut ; les tests le mettent à faux pour ne jamais rien appeler.
+    /// </summary>
+    public bool ScheduledImportEnabled { get; set; } = true;
+
+    /// <summary>Heures entre deux imports planifiés (de 1 à 168, une semaine).</summary>
+    public int ImportIntervalHours { get; set; } = 24;
+
+    /// <summary>Attente avant le premier import, en secondes : l'API finit de démarrer d'abord.</summary>
+    public int ImportStartupDelaySeconds { get; set; } = 60;
 }
 
 /// <summary>

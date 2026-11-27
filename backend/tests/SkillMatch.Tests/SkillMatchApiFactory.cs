@@ -51,6 +51,12 @@ public sealed class SkillMatchApiFactory : WebApplicationFactory<Program>
                 ["Jobs:ImportSampleOnStartup"] = "false",
                 // Même raison pour les formations d'exemple.
                 ["Trainings:ImportSampleOnStartup"] = "false",
+                // Aucun appel réseau dans les tests : import planifié coupé, et
+                // source Jooble désactivée sans clé, même si des user-secrets
+                // étaient chargés (copies de l'API en « Development »).
+                ["Jobs:ScheduledImportEnabled"] = "false",
+                ["Jooble:Enabled"] = "false",
+                ["Jooble:ApiKey"] = "",
             });
         });
 
