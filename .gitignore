@@ -484,3 +484,6 @@ $RECYCLE.BIN/
 .env*
 secrets.json
 appsettings.Development.json
+
+.vscode/
+graphify-out/
